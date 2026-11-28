@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>积点 · 网页版</title>
+<style>
+  :root {
+    --bg:#0f1115; --panel:#171a21; --panel-2:#1f232c; --line:#2a2f3a;
+    --text:#e7e9ee; --muted:#8b93a7; --accent:#6ea8fe;
+    --p0:#6ea8fe; --p1:#f4a261; --good:#4ade80; --bad:#f87171; --warn:#fbbf24;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;}
+  header{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--panel);}
+  h1{margin:0;font-size:22px;letter-spacing:3px;}
+  .nav{display:flex;gap:8px;flex-wrap:wrap;}
+  button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;transition:.15s;}
+  button:hover:not(:disabled){border-color:var(--accent);}
+  button.active{background:var(--accent);color:#0b0d10;border-color:var(--accent);font-weight:600;}
+  button:disabled{opacity:.4;cursor:not-allowed;}
+  main{display:grid;grid-template-columns:1fr 400px;gap:16px;padding:16px 24px;max-width:1400px;margin:0 auto;}
+  @media(max-width:1000px){main{grid-template-columns:1fr;}}
+  .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;}
+  .board{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:14px;}
+  .player{background:var(--panel-2);border-radius:10px;padding:14px;border:2px solid transparent;}
+  .player.p0{border-color:var(--p0);}
+  .player.p1{border-color:var(--p1);}
+  .player h2{margin:0 0 8px;font-size:15px;letter-spacing:1px;}
+  .stats{display:flex;gap:18px;flex-wrap:wrap;}
+  .stat{font-size:12px;color:var(--muted);}
+  .stat b{display:block;color:var(--text);font-size:20px;line-height:1.2;}
+  .round-tag{font-size:13px;color:var(--muted);margin-bottom:10px;}
+  .round-tag b{color:var(--text);font-size:16px;}
+  .actions-list{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px;}
+  .act-btn{text-align:left;padding:8px 10px;font-size:13px;line-height:1.4;}
+  .act-btn b{display:block;font-size:14px;margin-bottom:2px;}
+  .act-btn small{color:var(--muted);display:block;}
+  .hint{color:var(--muted);font-size:13px;margin-top:8px;}
+  .log{max-height:520px;overflow-y:auto;font-size:13px;}
+  .log-entry{border-bottom:1px dashed var(--line);padding:10px 0;}
+  .log-entry:last-child{border-bottom:none;}
+  .log-head{display:flex;justify-content:space-between;color:var(--muted);margin-bottom:6px;font-size:12px;}
+  .log-actions{font-size:13px;}
+  .log-actions .p0t{color:var(--p0);}
+  .log-actions .p1t{color:var(--p1);}
+  .log-lines{margin:6px 0 0 16px;padding:0;color:var(--muted);font-size:12px;}
+  .log-lines li{margin:2px 0;}
+  .log-after{margin-top:6px;font-size:12px;color:var(--muted);}
+  .result-banner{margin-top:12px;padding:10px 14px;border-radius:8px;background:var(--panel-2);border:1px solid var(--line);font-weight:600;}
+  .result-banner.win{border-color:var(--good);color:var(--good);}
+  .result-banner.lose{border-color:var(--bad);color:var(--bad);}
+  .result-banner.draw{border-color:var(--warn);color:var(--warn);}
+  .p0t{color:var(--p0);} .p1t{color:var(--p1);}
+  .modal-backdrop{position:fixed;inset:0;background:rgba(0,0,0,.65);display:none;align-items:center;justify-content:center;padding:24px;z-index:100;}
+  .modal-backdrop.show{display:flex;}
+  .modal{background:var(--panel);border:1px solid var(--line);border-radius:12px;max-width:860px;width:100%;max-height:88vh;overflow-y:auto;padding:24px;}
+  .modal h2{margin-top:0;}
+  .modal h3{margin:18px 0 8px;font-size:15px;color:var(--accent);}
+  .modal table{width:100%;border-collapse:collapse;font-size:12.5px;margin:10px 0;}
+  .modal th,.modal td{border:1px solid var(--line);padding:6px 8px;text-align:left;vertical-align:top;}
+  .modal th{background:var(--panel-2);}
+  .modal ul{padding-left:20px;}
+  .modal li{margin:3px 0;font-size:13px;color:var(--muted);}
+  .modal .close{float:right;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>积点</h1>
+  <div class="nav">
+    <button data-mode="pva" class="active">PvA 玩家 vs AI</button>
+    <button data-mode="sim">模拟器 双方对下</button>
+    <button id="newGameBtn">新对局</button>
+    <button id="rulesBtn">规则玩法</button>
+  </div>
+</header>
+
+<main>
+  <section class="panel">
+    <div class="round-tag">第 <b id="round">1</b> 回合</div>
+    <div class="board">
+      <div class="player p0">
+        <h2>玩家 0</h2>
+        <div class="stats">
+          <div class="stat">点数<b id="p0-points">0</b></div>
+          <div class="stat">命数<b id="p0-lives">2</b></div>
+          <div class="stat">倍率<b id="p0-mult">×1</b></div>
+          <div class="stat">交易<b id="p0-trades">0</b></div>
+        </div>
+      </div>
+      <div class="player p1">
+        <h2>玩家 1</h2>
+        <div class="stats">
+          <div class="stat">点数<b id="p1-points">0</b></div>
+          <div class="stat">命数<b id="p1-lives">2</b></div>
+          <div class="stat">倍率<b id="p1-mult">×1</b></div>
+          <div class="stat">交易<b id="p1-trades">0</b></div>
+        </div>
+      </div>
+    </div>
+    <div id="banner"></div>
+    <div id="controls"></div>
+  </section>
+
+  <section class="panel">
+    <h2 style="margin:0 0 10px;font-size:16px;">回合记录</h2>
+    <div id="log" class="log"></div>
+  </section>
+</main>
+
+<div class="modal-backdrop" id="rulesModal">
+  <div class="modal">
+    <button class="close" id="closeRules">关闭</button>
+    <h2>积点 · 规则玩法</h2>
+
+    <h3>一、游戏概述</h3>
+    <p style="font-size:13px;color:var(--muted)">双人同时出招的回合制策略游戏。双方初始各 2 命、0 点，通过积点、交易、攻击与特殊技能将对方生命降至 0 或以下者获胜；同回合双方同时归零则同归于尽。</p>
+
+    <h3>二、基本设定</h3>
+    <ul>
+      <li>初始点数 0 / 0，初始生命 2 / 2。</li>
+      <li>防御为单回合属性，每回合从 0 开始，结算后清零。</li>
+      <li>每回合双方同时选择 1 个动作，支付成本后统一结算。</li>
+      <li>动作使用条件：点数足够；支付生命后生命仍大于 0；对方点数为 0 时不能使用趴下、反弹。</li>
+      <li>积点永远可用。</li>
+    </ul>
+
+    <h3>三、动作列表</h3>
+    <table>
+      <tr><th>编号</th><th>名称</th><th>点数</th><th>生命</th><th>效果</th></tr>
+      <tr><td>0</td><td>积点</td><td>+1</td><td>0</td><td>获得 1 点。</td></tr>
+      <tr><td>1</td><td>一枪</td><td>-1</td><td>0</td><td>1×倍率伤害，自带 1×倍率防御。</td></tr>
+      <tr><td>2</td><td>两枪</td><td>-2</td><td>0</td><td>2×倍率伤害，自带 2×倍率防御。</td></tr>
+      <tr><td>3</td><td>三枪</td><td>-3</td><td>0</td><td>3×倍率伤害，自带 3×倍率防御。</td></tr>
+      <tr><td>4</td><td>四枪</td><td>-4</td><td>0</td><td>4×倍率伤害，自带 4×倍率防御。</td></tr>
+      <tr><td>5</td><td>大炮</td><td>-5</td><td>0</td><td>5×倍率伤害，自带 5×倍率防御。</td></tr>
+      <tr><td>6</td><td>穿刺</td><td>-6</td><td>0</td><td>强扣对方 1 命（无视防御与反弹）；对一枪/两枪再破防反弹；对三枪及以上失效，穿刺者承受该攻击。</td></tr>
+      <tr><td>7</td><td>单核</td><td>-7</td><td>0</td><td>10×倍率伤害，自带 10×倍率防御，无视趴下。</td></tr>
+      <tr><td>8</td><td>超核</td><td>-20</td><td>0</td><td>25×倍率伤害，自带 25×倍率防御，无视趴下。</td></tr>
+      <tr><td>9</td><td>突刺</td><td>-2</td><td>0</td><td>专杀趴下；自带 3 防御；对其他操作无额外伤害。</td></tr>
+      <tr><td>10</td><td>趴下</td><td>0</td><td>0</td><td>3 防御；碰到突刺立即死。</td></tr>
+      <tr><td>11</td><td>反弹</td><td>0</td><td>0</td><td>对一枪/两枪：破掉对方防御，让对方受到自己攻击的伤害，反弹者免伤；对三枪及以上无效。</td></tr>
+      <tr><td>12</td><td>吸收</td><td>-2</td><td>0</td><td>吸收不超过 9×己方倍率的伤害，转化为点数与防御。</td></tr>
+      <tr><td>13</td><td>强吸</td><td>-4</td><td>0</td><td>吸收不超过 19×己方倍率的伤害；对方积点时双方各 +1 点。</td></tr>
+      <tr><td>14</td><td>牺牲</td><td>+3</td><td>-1</td><td>获得 3 点，失去 1 命，获得 25 防御。</td></tr>
+      <tr><td>15</td><td>回血</td><td>-4</td><td>+1</td><td>回复 1 命，获得 25 防御。</td></tr>
+      <tr><td>16</td><td>自爆</td><td>-2</td><td>0</td><td>受攻击则攻击者死；未受攻击则自己死。</td></tr>
+      <tr><td>17</td><td>交易</td><td>0</td><td>-1</td><td>获得 25 防御，交易层数 +1，2 回合倍率放大。</td></tr>
+    </table>
+
+    <h3>四、结算流程</h3>
+    <ol style="font-size:13px;color:var(--muted);padding-left:20px;">
+      <li>回合开始，计算双方倍率：倍率 = 2^(有效交易数)。</li>
+      <li>双方同时选择动作。</li>
+      <li>支付点数与生命成本。</li>
+      <li>应用基础效果（枪炮、单核、超核按倍率放大，并自带等量防御）。</li>
+      <li>特殊交互结算（穿刺、反弹、吸收、强吸、突刺/趴下、自爆等）。</li>
+      <li>实际伤害 = max(0, 对方攻击 − 己方防御)，再叠加反弹伤害与穿刺强扣命数，扣除生命。</li>
+      <li>交易计时更新：已有交易 −1，归零移除；本回合新交易加入，持续 2 轮。</li>
+      <li>检查胜负。</li>
+    </ol>
+
+    <h3>五、特殊动作细则</h3>
+
+    <h3>5.1 穿刺</h3>
+    <ul>
+      <li>使用穿刺时，先强行扣掉对方 1 命，该效果无视对手反弹与防御。</li>
+      <li>若对手使用一枪或两枪：穿刺者不受该攻击；对手被强扣 1 命，防御被破，并吃到自己打出的攻击伤害。</li>
+      <li>若对手使用三枪、四枪、大炮、穿刺、单核、超核：穿刺失效，不能扣命、不能反弹，穿刺者正常承受该攻击。</li>
+      <li>若对手使用其他动作：穿刺者强扣对手 1 命，其余正常结算。</li>
+    </ul>
+
+    <h3>5.2 突刺与趴下</h3>
+    <ul>
+      <li>突刺只针对趴下：对手使用趴下时，趴下者立即死亡。</li>
+      <li>突刺自带 3 点防御，相当于自带趴下。</li>
+      <li>趴下就是获得 3 点防御；碰到突刺立即死亡。</li>
+      <li>突刺对其他动作不造成额外伤害。</li>
+    </ul>
+
+    <h3>5.3 反弹</h3>
+    <ul>
+      <li>对一枪、两枪：破掉对方防御，让对方直接吃到自己打出的攻击伤害，反弹者免伤。</li>
+      <li>对三枪及以上：反弹无效，反弹者正常承受伤害。</li>
+      <li>穿刺对一枪/两枪时，先强扣对方 1 命，再执行同样的反弹效果。</li>
+    </ul>
+
+    <h3>5.4 吸收与强吸</h3>
+    <ul>
+      <li>吸收：若对方攻击不超过 9×吸收者倍率，吸收者获得等量点数与防御，该攻击被完全吸收。</li>
+      <li>强吸：若对方攻击不超过 19×吸收者倍率，吸收者获得等量点数与防御。</li>
+      <li>强吸额外效果：若对方使用积点，对方点数照常 +1，强吸者也 +1。</li>
+    </ul>
+
+    <h3>5.5 自爆</h3>
+    <ul>
+      <li>若自爆者受到攻击（对方攻击大于 0），攻击者立即死亡。</li>
+      <li>若自爆者未受到攻击，自爆者自己死亡。</li>
+    </ul>
+
+    <h3>5.6 牺牲、回血、交易</h3>
+    <ul>
+      <li>牺牲：获得 3 点，失去 1 命，获得 25 防御。</li>
+      <li>回血：消耗 4 点，回复 1 命，获得 25 防御。</li>
+      <li>交易：失去 1 命，获得 25 防御，交易层数 +1，提供 2 回合倍率放大。</li>
+      <li>以上三者提供的 25 防御为固定值，不随倍率变化。</li>
+    </ul>
+
+    <h3>六、交易与倍率</h3>
+    <ul>
+      <li>每次交易的有效放大轮数为 2 轮，2 轮后该次交易失效。</li>
+      <li>倍率 = 2^(当前有效交易次数)。</li>
+      <li>交易当回合不立即提供倍率，从下一回合开始生效，持续 2 个回合。</li>
+      <li>连续两次交易可使倍率达到 ×4，这也是理论最大倍率。</li>
+      <li>倍率作用于枪炮、单核、超核的伤害与防御数值，也影响吸收与强吸的可吸收上限。</li>
+    </ul>
+
+    <h3>七、胜负判定</h3>
+    <ul>
+      <li>一方生命降至 0 或以下即结束。</li>
+      <li>双方在同一回合同时降至 0 或以下，判为同归于尽，不判单独胜者。</li>
+    </ul>
+  </div>
+</div>
+
+<script>
+const ACTIONS = [
+  {id:0,  name:'积点', dp:+1, dl:0,  desc:'获得1点'},
+  {id:1,  name:'一枪', dp:-1, dl:0,  desc:'1×倍率伤害，自带1×倍率防御'},
+  {id:2,  name:'两枪', dp:-2, dl:0,  desc:'2×倍率伤害，自带2×倍率防御'},
+  {id:3,  name:'三枪', dp:-3, dl:0,  desc:'3×倍率伤害，自带3×倍率防御'},
+  {id:4,  name:'四枪', dp:-4, dl:0,  desc:'4×倍率伤害，自带4×倍率防御'},
+  {id:5,  name:'大炮', dp:-5, dl:0,  desc:'5×倍率伤害，自带5×倍率防御'},
+  {id:6,  name:'穿刺', dp:-6, dl:0,  desc:'强扣1命；对一枪/两枪破防反弹；对三枪及以上失效'},
+  {id:7,  name:'单核', dp:-7, dl:0,  desc:'10×倍率伤害与防御，无视趴下'},
+  {id:8,  name:'超核', dp:-20,dl:0,  desc:'25×倍率伤害与防御，无视趴下'},
+  {id:9,  name:'突刺', dp:-2, dl:0,  desc:'专杀趴下，自带3防御'},
+  {id:10, name:'趴下', dp:0,  dl:0,  desc:'获得3防御，遇到突刺立即死'},
+  {id:11, name:'反弹', dp:0,  dl:0,  desc:'对一枪/两枪破防反弹；对三枪及以上无效'},
+  {id:12, name:'吸收', dp:-2, dl:0,  desc:'吸收不超过9×倍率的伤害'},
+  {id:13, name:'强吸', dp:-4, dl:0,  desc:'吸收不超过19×倍率的伤害；对方积点时双方各+1'},
+  {id:14, name:'牺牲', dp:+3, dl:-1, desc:'获得3点，失去1命，获得25防御'},
+  {id:15, name:'回血', dp:-4, dl:+1, desc:'回复1命，获得25防御'},
+  {id:16, name:'自爆', dp:-2, dl:0,  desc:'被攻击则攻击者死，否则自己死'},
+  {id:17, name:'交易', dp:0,  dl:-1, desc:'获得25防御，交易层数+1（2回合倍率放大）'},
+];
+const MAX_ACTION_ID = 17;
+
+const clone = s => JSON.parse(JSON.stringify(s));
+const $ = id => document.getElementById(id);
+
+function canUse(state, p, id){
+  if (id < 0 || id > MAX_ACTION_ID) return false;
+  const a = ACTIONS[id];
+  const pl = state.players[p];
+  if (pl.points + a.dp < 0) return false;
+  if (pl.lives + a.dl <= 0) return false;
+  const opp = state.players[1-p];
+  if (opp.points === 0 && (id === 10 || id === 11)) return false;
+  return true;
+}
+
+function costText(a){
+  const parts = [];
+  if (a.dp < 0) parts.push(`-${-a.dp}点`);
+  if (a.dp > 0) parts.push(`+${a.dp}点`);
+  if (a.dl < 0) parts.push(`-${-a.dl}命`);
+  if (a.dl > 0) parts.push(`+${a.dl}命`);
+  return parts.length ? parts.join(' ') : '无成本';
+}
+
+function resolve(state, actions){
+  const s = clone(state);
+  const log = {
+    round: s.round,
+    actions: [...actions],
+    lines: [],
+    before: s.players.map(p => ({points:p.points, lives:p.lives, trades:p.trades.length})),
+  };
+  const mult = [0,1].map(p => 2 ** s.players[p].trades.length);
+  log.mult = mult;
+
+  const atk = [0,0], def = [0,0];
+  const reflectedDmg = [0,0];
+  const pierceDmg = [0,0];
+  const instantDeath = [false, false];
+  const flag = { crouch:[false,false], nuke:[false,false] };
+
+  for (let p = 0; p < 2; p++){
+    const a = ACTIONS[actions[p]];
+    s.players[p].points += a.dp;
+    s.players[p].lives += a.dl;
+    switch(a.id){
+      case 0: break;
+      case 1: case 2: case 3: case 4: case 5:
+        atk[p] = a.id * mult[p];
+        def[p] = a.id * mult[p];
+        break;
+      case 6: break;
+      case 7:
+        atk[p] = 10 * mult[p];
+        def[p] = 10 * mult[p];
+        flag.nuke[p] = true;
+        break;
+      case 8:
+        atk[p] = 25 * mult[p];
+        def[p] = 25 * mult[p];
+        flag.nuke[p] = true;
+        break;
+      case 9: def[p] = 3; break;
+      case 10: def[p] = 3; flag.crouch[p] = true; break;
+      case 11: break;
+      case 12: break;
+      case 13: break;
+      case 14: def[p] = 25; break;
+      case 15: def[p] = 25; break;
+      case 16: break;
+      case 17: def[p] = 25; break;
+    }
+  }
+
+  for (let p = 0; p < 2; p++){
+    const q = 1 - p;
+    const ap = actions[p], aq = actions[q];
+
+    if (ap === 9 && aq === 10){
+      instantDeath[q] = true;
+      log.lines.push(`玩家${p} 突刺命中玩家${q} 的趴下，玩家${q} 立即死亡`);
+    }
+
+    if (ap === 6){
+      if (aq === 1 || aq === 2){
+        const dmg = atk[q];
+        pierceDmg[q] += 1;
+        reflectedDmg[q] += dmg;
+        def[q] = 0;
+        atk[q] = 0;
+        log.lines.push(`玩家${p} 穿刺：强扣玩家${q} 1命；反弹${ACTIONS[aq].name}，玩家${q} 防御被破，受到 ${dmg} 点反弹伤害`);
+      } else if (aq >= 3 && aq <= 8){
+        log.lines.push(`玩家${p} 穿刺被玩家${q} 的${ACTIONS[aq].name} 破掉，穿刺失效，玩家${p} 将承受该攻击`);
+      } else {
+        pierceDmg[q] += 1;
+        log.lines.push(`玩家${p} 穿刺强扣玩家${q} 1命`);
+      }
+    }
+
+    if (ap === 11 && (aq === 1 || aq === 2)){
+      const dmg = atk[q];
+      reflectedDmg[q] += dmg;
+      def[q] = 0;
+      atk[q] = 0;
+      log.lines.push(`玩家${p} 反弹${ACTIONS[aq].name}：玩家${q} 防御被破，受到 ${dmg} 点反弹伤害，玩家${p} 免伤`);
+    }
+
+    if (ap === 12 && atk[q] > 0 && atk[q] <= 9 * mult[p]){
+      s.players[p].points += atk[q];
+      def[p] += atk[q];
+      log.lines.push(`玩家${p} 吸收玩家${q} 的 ${atk[q]} 伤害，获得等量点数与防御`);
+      atk[q] = 0;
+    }
+
+    if (ap === 13){
+      if (aq === 0){
+        s.players[p].points += 1;
+        log.lines.push(`玩家${p} 强吸：玩家${q} 积点，双方各 +1 点`);
+      }
+      if (atk[q] > 0 && atk[q] <= 19 * mult[p]){
+        s.players[p].points += atk[q];
+        def[p] += atk[q];
+        log.lines.push(`玩家${p} 强吸玩家${q} 的 ${atk[q]} 伤害，获得等量点数与防御`);
+        atk[q] = 0;
+      }
+    }
+  }
+
+  const sd = actions.findIndex(a => a === 16);
+  if (sd >= 0){
+    const p = sd, q = 1 - p;
+    if (atk[q] > 0){
+      instantDeath[q] = true;
+      log.lines.push(`玩家${p} 自爆，玩家${q} 的攻击触发反噬，玩家${q} 死亡`);
+    } else {
+      instantDeath[p] = true;
+      log.lines.push(`玩家${p} 自爆未受攻击，玩家${p} 死亡`);
+    }
+  }
+
+  for (let p = 0; p < 2; p++){
+    const q = 1 - p;
+    let d = Math.max(0, atk[q] - def[p]);
+    if (flag.nuke[q] && flag.crouch[p]) d = atk[q];
+    d += reflectedDmg[p];
+    d += pierceDmg[p];
+    if (d > 0){
+      s.players[p].lives -= d;
+      const parts = [];
+      if (atk[q] > 0) parts.push(`常规伤害`);
+      if (reflectedDmg[p] > 0) parts.push(`反弹伤害 ${reflectedDmg[p]}`);
+      if (pierceDmg[p] > 0) parts.push(`穿刺强扣 ${pierceDmg[p]}`);
+      log.lines.push(`玩家${p} 合计受到 ${d} 点伤害（${parts.join(' + ')}）`);
+    }
+  }
+
+  for (let p = 0; p < 2; p++){
+    if (instantDeath[p]) s.players[p].lives = 0;
+  }
+
+  for (let p = 0; p < 2; p++){
+    s.players[p].trades = s.players[p].trades.map(r => r - 1).filter(r => r > 0);
+    if (actions[p] === 17){
+      s.players[p].trades.push(2);
+      log.lines.push(`玩家${p} 交易生效，2 回合内提供倍率放大`);
+    }
+  }
+
+  s.round += 1;
+  log.after = s.players.map(p => ({points:p.points, lives:p.lives, trades:p.trades.length}));
+
+  const d0 = s.players[0].lives <= 0;
+  const d1 = s.players[1].lives <= 0;
+  if (d0 && d1) log.result = 'draw';
+  else if (d0) log.result = 'p1';
+  else if (d1) log.result = 'p0';
+  else log.result = null;
+
+  return {state:s, log};
+}
+
+function scoreState(state, me){
+  const opp = 1 - me;
+  const myDead = state.players[me].lives <= 0;
+  const oppDead = state.players[opp].lives <= 0;
+  if (myDead && oppDead) return -5;
+  if (myDead) return -1000;
+  if (oppDead) return 1000;
+  return (state.players[me].lives - state.players[opp].lives) * 100
+       + (state.players[me].points - state.players[opp].points) * 5
+       + (state.players[me].trades.length - state.players[opp].trades.length) * 15;
+}
+
+function aiChoose(state, me){
+  const opp = 1 - me;
+  const myActions = [];
+  const oppActions = [];
+  for (let i = 0; i <= MAX_ACTION_ID; i++){
+    if (canUse(state, me, i)) myActions.push(i);
+    if (canUse(state, opp, i)) oppActions.push(i);
+  }
+  let best = -Infinity, bestA = myActions[0] ?? 0;
+  for (const a of myActions){
+    let worst = Infinity;
+    for (const b of oppActions){
+      const acts = me === 0 ? [a, b] : [b, a];
+      const {state: ns} = resolve(state, acts);
+      const sc = scoreState(ns, me);
+      if (sc < worst) worst = sc;
+    }
+    const jitter = Math.random() * 0.1;
+    if (worst + jitter > best){ best = worst + jitter; bestA = a; }
+  }
+  return bestA;
+}
+
+const app = {
+  mode: 'pva',
+  state: null,
+  phase: 'p0-select',
+  pendingP0: null,
+  logs: [],
+};
+
+function newGame(){
+  app.state = {
+    round: 1,
+    players: [
+      {points:0, lives:2, trades:[]},
+      {points:0, lives:2, trades:[]},
+    ],
+  };
+  app.logs = [];
+  app.pendingP0 = null;
+  app.phase = 'p0-select';
+  render();
+}
+
+function resolveRound(actions){
+  const {state: ns, log} = resolve(app.state, actions);
+  app.state = ns;
+  app.logs.push(log);
+  const d0 = ns.players[0].lives <= 0;
+  const d1 = ns.players[1].lives <= 0;
+  if (d0 || d1){
+    app.phase = 'over';
+  } else {
+    app.phase = 'p0-select';
+    app.pendingP0 = null;
+  }
+  render();
+}
+
+function render(){
+  const s = app.state;
+  $('round').textContent = s.round;
+  for (let p = 0; p < 2; p++){
+    const pl = s.players[p];
+    const mult = 2 ** pl.trades.length;
+    $(`p${p}-points`).textContent = pl.points;
+    $(`p${p}-lives`).textContent = pl.lives;
+    $(`p${p}-mult`).textContent = '×' + mult;
+    $(`p${p}-trades`).textContent = pl.trades.length;
+  }
+
+  const controls = $('controls');
+  const banner = $('banner');
+  controls.innerHTML = '';
+  banner.innerHTML = '';
+
+  if (app.phase === 'over'){
+    const d0 = s.players[0].lives <= 0;
+    const d1 = s.players[1].lives <= 0;
+    let cls, text;
+    if (d0 && d1){ cls = 'draw'; text = '同归于尽！'; }
+    else if (d1){ cls = 'win'; text = app.mode === 'pva' ? '你赢了！' : '玩家 0 获胜！'; }
+    else { cls = 'lose'; text = app.mode === 'pva' ? '你输了！' : '玩家 1 获胜！'; }
+    const div = document.createElement('div');
+    div.className = 'result-banner ' + cls;
+    div.textContent = text;
+    banner.appendChild(div);
+    controls.innerHTML = '<div class="hint">对局已结束，点击“新对局”重新开始。</div>';
+  } else if (app.phase === 'p0-select'){
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = app.mode === 'pva'
+      ? '请选择你的动作（你操控玩家 0）：'
+      : '请选择玩家 0 的动作：';
+    controls.appendChild(hint);
+    renderActionButtons(controls, 0, (id) => {
+      if (app.mode === 'pva'){
+        const aiAct = aiChoose(s, 1);
+        resolveRound([id, aiAct]);
+      } else {
+        app.pendingP0 = id;
+        app.phase = 'p1-select';
+        render();
+      }
+    });
+  } else if (app.phase === 'p1-select'){
+    const hint = document.createElement('div');
+    hint.className = 'hint';
+    hint.textContent = `玩家 0 已选择【${ACTIONS[app.pendingP0].name}】。请选择玩家 1 的动作：`;
+    controls.appendChild(hint);
+    renderActionButtons(controls, 1, (id) => {
+      resolveRound([app.pendingP0, id]);
+    });
+  }
+
+  renderLog();
+}
+
+function renderActionButtons(container, p, onPick){
+  const s = app.state;
+  const list = document.createElement('div');
+  list.className = 'actions-list';
+  for (let id = 0; id <= MAX_ACTION_ID; id++){
+    const a = ACTIONS[id];
+    const ok = canUse(s, p, id);
+    const btn = document.createElement('button');
+    btn.className = 'act-btn';
+    btn.disabled = !ok;
+    btn.innerHTML = `<b>${a.name}</b><small>${costText(a)} · ${a.desc}</small>`;
+    btn.addEventListener('click', () => onPick(id));
+    list.appendChild(btn);
+  }
+  container.appendChild(list);
+}
+
+function renderLog(){
+  const logEl = $('log');
+  logEl.innerHTML = '';
+  if (app.logs.length === 0){
+    logEl.innerHTML = '<div class="hint">尚未开始，选择动作后这里会显示结算记录。</div>';
+    return;
+  }
+  for (const l of app.logs.slice().reverse()){
+    const div = document.createElement('div');
+    div.className = 'log-entry';
+    const a0 = ACTIONS[l.actions[0]];
+    const a1 = ACTIONS[l.actions[1]];
+    div.innerHTML = `
+      <div class="log-head">
+        <span>第 ${l.round} 回合</span>
+        <span>倍率 ×${l.mult[0]} / ×${l.mult[1]}</span>
+      </div>
+      <div class="log-actions">
+        <span class="p0t">玩家0</span>：${a0.name}　
+        <span class="p1t">玩家1</span>：${a1.name}
+      </div>
+      <ul class="log-lines">
+        ${l.lines.length ? l.lines.map(x => `<li>${x}</li>`).join('') : '<li>本回合无特殊结算。</li>'}
+      </ul>
+      <div class="log-after">
+        结算后：<span class="p0t">P0</span> 点${l.after[0].points} 命${l.after[0].lives} 倍×${2 ** l.after[0].trades}
+        　<span class="p1t">P1</span> 点${l.after[1].points} 命${l.after[1].lives} 倍×${2 ** l.after[1].trades}
+      </div>
+    `;
+    logEl.appendChild(div);
+  }
+}
+
+document.querySelectorAll('[data-mode]').forEach(btn => {
+  btn.addEventListener('click', () => {
+    app.mode = btn.dataset.mode;
+    document.querySelectorAll('[data-mode]').forEach(b => b.classList.toggle('active', b === btn));
+    newGame();
+  });
+});
+
+$('newGameBtn').addEventListener('click', newGame);
+$('rulesBtn').addEventListener('click', () => $('rulesModal').classList.add('show'));
+$('closeRules').addEventListener('click', () => $('rulesModal').classList.remove('show'));
+$('rulesModal').addEventListener('click', (e) => {
+  if (e.target === $('rulesModal')) $('rulesModal').classList.remove('show');
+});
+
+newGame();
+</script>
+</body>
+</html>
