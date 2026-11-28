@@ -126,11 +126,12 @@
     <h2>积点 · 规则玩法</h2>
 
     <h3>一、游戏概述</h3>
-    <p style="font-size:13px;color:var(--muted)">双人同时出招的回合制策略游戏。双方初始各 2 命、0 点，通过积点、交易、攻击与特殊技能将对方生命降至 0 或以下者获胜；同回合双方同时归零则同归于尽（自爆触发反噬时自爆者不受伤害，不判同归于尽）。</p>
+    <p style="font-size:13px;color:var(--muted)">双人同时出招的回合制策略游戏。双方初始各 2 命、0 点，通过积点、交易、攻击与特殊技能将对方生命降至 0 或以下者获胜；同回合双方同时归零则同归于尽。自爆触发反噬时自爆者免伤，不判同归于尽。</p>
 
     <h3>二、基本设定</h3>
     <ul>
       <li>初始点数 0 / 0，初始生命 2 / 2。</li>
+      <li>生命上限 4 命，回血不能超过上限。</li>
       <li>防御为单回合属性，每回合从 0 开始，结算后清零。</li>
       <li>每回合双方同时选择 1 个动作，支付成本后统一结算。</li>
       <li>动作使用条件：点数足够；支付生命后生命仍大于 0；对方点数为 0 时不能使用趴下、反弹。</li>
@@ -146,7 +147,7 @@
       <tr><td>3</td><td>三枪</td><td>-3</td><td>0</td><td>3×倍率伤害，自带 3×倍率防御。</td></tr>
       <tr><td>4</td><td>四枪</td><td>-4</td><td>0</td><td>4×倍率伤害，自带 4×倍率防御。</td></tr>
       <tr><td>5</td><td>大炮</td><td>-5</td><td>0</td><td>5×倍率伤害，自带 5×倍率防御。</td></tr>
-      <tr><td>6</td><td>穿刺</td><td>-6</td><td>0</td><td>强扣对方 1 命（无视防御与反弹）；对一枪/两枪再破防反弹；对三枪及以上失效，穿刺者承受该攻击。</td></tr>
+      <tr><td>6</td><td>穿刺</td><td>-6</td><td>0</td><td>视为攻击。强扣对方 1 命（无视防御与反弹）；对一枪/两枪再破防反弹；对三枪及以上失效，穿刺者承受该攻击；对自爆仍强扣 1 命，但穿刺者会被反噬即死，自爆者免伤。</td></tr>
       <tr><td>7</td><td>单核</td><td>-7</td><td>0</td><td>10×倍率伤害，自带 10×倍率防御，无视趴下。</td></tr>
       <tr><td>8</td><td>超核</td><td>-20</td><td>0</td><td>25×倍率伤害，自带 25×倍率防御，无视趴下。</td></tr>
       <tr><td>9</td><td>突刺</td><td>-2</td><td>0</td><td>专杀趴下；自带 3 防御；对其他操作无额外伤害。</td></tr>
@@ -155,9 +156,9 @@
       <tr><td>12</td><td>吸收</td><td>-2</td><td>0</td><td>吸收不超过 9×己方倍率的伤害，转化为点数与防御。</td></tr>
       <tr><td>13</td><td>强吸</td><td>-4</td><td>0</td><td>吸收不超过 19×己方倍率的伤害；对方积点时双方各 +1 点。</td></tr>
       <tr><td>14</td><td>牺牲</td><td>+3</td><td>-1</td><td>获得 3 点，失去 1 命，获得 25 防御。</td></tr>
-      <tr><td>15</td><td>回血</td><td>-4</td><td>+1</td><td>回复 1 命，获得 25 防御。</td></tr>
-      <tr><td>16</td><td>自爆</td><td>-2</td><td>0</td><td>若受到攻击，攻击者立即死亡，自爆者不受该伤害且获胜；若未受攻击，自爆者死亡。</td></tr>
-      <tr><td>17</td><td>交易</td><td>0</td><td>-1</td><td>获得 25 防御，交易层数 +1，2 回合倍率放大。</td></tr>
+      <tr><td>15</td><td>回血</td><td>-4</td><td>+1</td><td>回复 1 命，获得 25 防御；不能超过 4 命上限。</td></tr>
+      <tr><td>16</td><td>自爆</td><td>-2</td><td>0</td><td>若受到攻击，攻击者立即死亡，自爆者不受该伤害并获胜；若未受攻击，自爆者死亡。</td></tr>
+      <tr><td>17</td><td>交易</td><td>0</td><td>-1</td><td>获得 25 防御，交易层数 +1，2 回合倍率放大；生效 2 轮内每次受击伤害减 1。</td></tr>
     </table>
 
     <h3>四、结算流程</h3>
@@ -166,18 +167,20 @@
       <li>双方同时选择动作。</li>
       <li>支付点数与生命成本。</li>
       <li>应用基础效果（枪炮、单核、超核按倍率放大，并自带等量防御）。</li>
-      <li>特殊交互结算（穿刺、反弹、吸收、强吸、突刺/趴下、自爆等）。自爆优先级最高：被攻击则攻击者死，自爆者免伤。</li>
-      <li>实际伤害 = max(0, 对方攻击 − 己方防御)，再叠加反弹伤害与穿刺强扣命数，扣除生命。</li>
+      <li>特殊交互结算（穿刺、反弹、吸收、强吸、突刺/趴下、自爆等）。自爆优先级最高：被攻击则攻击者死，自爆者免伤；穿刺打自爆仍强扣 1 命，但穿刺者被反噬即死。</li>
+      <li>实际伤害 = max(0, 对方攻击 − 己方防御)，再叠加反弹伤害与穿刺强扣命数；若受击方处于交易生效 2 轮内，每次受击伤害再减 1。扣除生命。</li>
       <li>交易计时更新：已有交易 −1，归零移除；本回合新交易加入，持续 2 轮。</li>
-      <li>检查胜负。</li>
+      <li>回血不超过 4 命上限，检查胜负。</li>
     </ol>
 
     <h3>五、特殊动作细则</h3>
     <h3>5.1 穿刺</h3>
     <ul>
+      <li>穿刺视为攻击。</li>
       <li>先强行扣掉对方 1 命，无视对手反弹与防御。</li>
       <li>对一枪/两枪：穿刺者不受该攻击；对手被强扣 1 命，防御被破，并吃到自己打出的攻击伤害。</li>
       <li>对三枪及以上：穿刺失效，不能扣命、不能反弹，穿刺者正常承受该攻击。</li>
+      <li>对自爆：穿刺仍强扣自爆者 1 命；同时穿刺视为攻击，触发自爆反噬，穿刺者立即死亡；自爆者不受穿刺的后续攻击伤害，并获胜。</li>
       <li>对其他动作：强扣对手 1 命，其余正常结算。</li>
     </ul>
     <h3>5.2 突刺与趴下</h3>
@@ -201,15 +204,17 @@
     </ul>
     <h3>5.5 自爆</h3>
     <ul>
-      <li>自爆优先级最高：若自爆者受到攻击（对方攻击大于 0），攻击者立即死亡，自爆者不受该伤害、不掉命，并获胜。</li>
+      <li>自爆优先级最高。</li>
+      <li>若自爆者受到攻击（包括穿刺），攻击者立即死亡，自爆者不受该攻击的后续伤害、不掉命，并获胜。</li>
+      <li>例外：穿刺打自爆时，穿刺的“强扣 1 命”仍然生效，自爆者先被扣 1 命；随后穿刺者被反噬即死，自爆者免伤。</li>
       <li>若自爆者未受到攻击，自爆者自己死亡。</li>
-      <li>因此自爆被攻击时不会出现同归于尽。</li>
+      <li>自爆被攻击时不会出现同归于尽。</li>
     </ul>
     <h3>5.6 牺牲、回血、交易</h3>
     <ul>
       <li>牺牲：获得 3 点，失去 1 命，获得 25 防御。</li>
-      <li>回血：消耗 4 点，回复 1 命，获得 25 防御。</li>
-      <li>交易：失去 1 命，获得 25 防御，交易层数 +1，提供 2 回合倍率放大。</li>
+      <li>回血：消耗 4 点，回复 1 命，获得 25 防御；不能超过 4 命上限。</li>
+      <li>交易：失去 1 命，获得 25 防御，交易层数 +1，提供 2 回合倍率放大；生效 2 轮内每次受击伤害减 1。</li>
       <li>以上三者提供的 25 防御为固定值，不随倍率变化。</li>
     </ul>
 
@@ -220,6 +225,7 @@
       <li>交易当回合不立即提供倍率，从下一回合开始生效，持续 2 个回合。</li>
       <li>连续两次交易可使倍率达到 ×4，为理论最大倍率。</li>
       <li>倍率作用于枪炮、单核、超核的伤害与防御，也影响吸收与强吸上限。</li>
+      <li>交易生效 2 轮内，每次受到伤害减 1，等价于每轮额外多 1 点防御。</li>
     </ul>
 
     <h3>七、胜负判定</h3>
@@ -227,6 +233,7 @@
       <li>一方生命降至 0 或以下即结束。</li>
       <li>双方同回合同时降至 0 或以下，判同归于尽，不判单独胜者。</li>
       <li>例外：自爆被攻击时，攻击者立即死亡，自爆者免伤，不判同归于尽。</li>
+      <li>穿刺打自爆：自爆者先被强扣 1 命；若因此归零，而穿刺者也被反噬归零，则判同归于尽；否则自爆者获胜。</li>
     </ul>
   </div>
 </div>
@@ -239,7 +246,7 @@ const ACTIONS = [
   {id:3,  name:'三枪', dp:-3, dl:0,  desc:'3×倍率伤害，自带3×倍率防御'},
   {id:4,  name:'四枪', dp:-4, dl:0,  desc:'4×倍率伤害，自带4×倍率防御'},
   {id:5,  name:'大炮', dp:-5, dl:0,  desc:'5×倍率伤害，自带5×倍率防御'},
-  {id:6,  name:'穿刺', dp:-6, dl:0,  desc:'强扣1命；对一枪/两枪破防反弹；对三枪及以上失效'},
+  {id:6,  name:'穿刺', dp:-6, dl:0,  desc:'视为攻击；强扣1命；对一枪/两枪破防反弹；对三枪及以上失效；对自爆仍强扣1命但穿刺者被反噬'},
   {id:7,  name:'单核', dp:-7, dl:0,  desc:'10×倍率伤害与防御，无视趴下'},
   {id:8,  name:'超核', dp:-20,dl:0,  desc:'25×倍率伤害与防御，无视趴下'},
   {id:9,  name:'突刺', dp:-2, dl:0,  desc:'专杀趴下，自带3防御'},
@@ -248,11 +255,12 @@ const ACTIONS = [
   {id:12, name:'吸收', dp:-2, dl:0,  desc:'吸收不超过9×倍率的伤害'},
   {id:13, name:'强吸', dp:-4, dl:0,  desc:'吸收不超过19×倍率的伤害；对方积点时双方各+1'},
   {id:14, name:'牺牲', dp:+3, dl:-1, desc:'获得3点，失去1命，获得25防御'},
-  {id:15, name:'回血', dp:-4, dl:+1, desc:'回复1命，获得25防御'},
+  {id:15, name:'回血', dp:-4, dl:+1, desc:'回复1命，获得25防御，上限4命'},
   {id:16, name:'自爆', dp:-2, dl:0,  desc:'被攻击则攻击者死且自爆者免伤；未被攻击则自己死'},
-  {id:17, name:'交易', dp:0,  dl:-1, desc:'获得25防御，交易层数+1（2回合倍率放大）'},
+  {id:17, name:'交易', dp:0,  dl:-1, desc:'获得25防御，交易层数+1；2轮倍率放大且受击伤害-1'},
 ];
 const MAX_ACTION_ID = 17;
+const MAX_LIVES = 4;
 
 const clone = s => JSON.parse(JSON.stringify(s));
 const $ = id => document.getElementById(id);
@@ -277,7 +285,6 @@ function costText(a){
   return parts.length ? parts.join(' ') : '无成本';
 }
 
-/* ================== 结算 ================== */
 function resolve(state, actions){
   const s = clone(state);
   const log = {
@@ -287,6 +294,7 @@ function resolve(state, actions){
     before: s.players.map(p => ({points:p.points, lives:p.lives, trades:p.trades.length})),
   };
   const mult = [0,1].map(p => 2 ** s.players[p].trades.length);
+  const tradeShield = [0,1].map(p => s.players[p].trades.length > 0 ? 1 : 0);
   log.mult = mult;
 
   const atk = [0,0], def = [0,0];
@@ -348,6 +356,9 @@ function resolve(state, actions){
         log.lines.push(`玩家${p} 穿刺：强扣玩家${q} 1命；反弹${ACTIONS[aq].name}，玩家${q} 防御被破，受到 ${dmg} 点反弹伤害`);
       } else if (aq >= 3 && aq <= 8){
         log.lines.push(`玩家${p} 穿刺被玩家${q} 的${ACTIONS[aq].name} 破掉，穿刺失效，玩家${p} 将承受该攻击`);
+      } else if (aq === 16){
+        pierceDmg[q] += 1;
+        log.lines.push(`玩家${p} 穿刺命中玩家${q} 的自爆：强扣玩家${q} 1命，并触发反噬`);
       } else {
         pierceDmg[q] += 1;
         log.lines.push(`玩家${p} 穿刺强扣玩家${q} 1命`);
@@ -383,16 +394,20 @@ function resolve(state, actions){
     }
   }
 
-  // 自爆最高优先级：先判定，且自爆者被攻击时免伤
+  // 自爆最高优先级
   for (let p = 0; p < 2; p++){
     if (!selfDestruct[p]) continue;
     const q = 1 - p;
-    if (atk[q] > 0){
+    const incoming = atk[q] > 0 || actions[q] === 6;
+    if (incoming){
       instantDeath[q] = true;
       atk[q] = 0;
       reflectedDmg[p] = 0;
-      pierceDmg[p] = 0;
-      log.lines.push(`玩家${p} 自爆触发反噬：玩家${q} 的攻击者立即死亡，玩家${p} 不受该伤害并获胜`);
+      if (actions[q] === 6){
+        log.lines.push(`玩家${p} 自爆触发反噬：玩家${q} 穿刺者被反噬即死，玩家${p} 免伤获胜`);
+      } else {
+        log.lines.push(`玩家${p} 自爆触发反噬：玩家${q} 的攻击者立即死亡，玩家${p} 免伤获胜`);
+      }
     } else {
       instantDeath[p] = true;
       log.lines.push(`玩家${p} 自爆未受攻击，玩家${p} 死亡`);
@@ -401,11 +416,22 @@ function resolve(state, actions){
 
   for (let p = 0; p < 2; p++){
     const q = 1 - p;
-    if (selfDestruct[p] && instantDeath[q]) continue; // 自爆免伤
+    if (selfDestruct[p] && instantDeath[q]) {
+      // 自爆者免伤，但穿刺强扣命数仍生效
+      if (pierceDmg[p] > 0){
+        s.players[p].lives -= pierceDmg[p];
+        log.lines.push(`玩家${p} 被穿刺强扣 ${pierceDmg[p]} 命`);
+      }
+      continue;
+    }
     let d = Math.max(0, atk[q] - def[p]);
     if (flag.nuke[q] && flag.crouch[p]) d = atk[q];
     d += reflectedDmg[p];
     d += pierceDmg[p];
+    if (d > 0 && tradeShield[p] > 0){
+      d = Math.max(0, d - 1);
+      log.lines.push(`玩家${p} 交易护盾生效，本次受击伤害减 1`);
+    }
     if (d > 0){
       s.players[p].lives -= d;
       const parts = [];
@@ -424,8 +450,9 @@ function resolve(state, actions){
     s.players[p].trades = s.players[p].trades.map(r => r - 1).filter(r => r > 0);
     if (actions[p] === 17){
       s.players[p].trades.push(2);
-      log.lines.push(`玩家${p} 交易生效，2 回合内提供倍率放大`);
+      log.lines.push(`玩家${p} 交易生效，2 回合内提供倍率放大与受击伤害 -1`);
     }
+    s.players[p].lives = Math.min(s.players[p].lives, MAX_LIVES);
   }
 
   s.round += 1;
@@ -457,33 +484,31 @@ function scoreState(state, me, level){
   const opMult = 2 ** op.trades.length;
 
   let sc = 0;
-  sc += (my.lives - op.lives) * 120;
-  sc += (my.points - op.points) * 6;
-  sc += (my.trades.length - op.trades.length) * 20;
-  sc += (myMult - opMult) * 4;
+  sc += (my.lives - op.lives) * 130;
+  sc += (my.points - op.points) * 7;
+  sc += (my.trades.length - op.trades.length) * 22;
+  sc += (myMult - opMult) * 6;
 
-  if (level >= 1){
-    const myMaxAtk = Math.max(
-      5 * myMult,
-      10 * myMult * (my.points >= 7 ? 1 : 0),
-      25 * myMult * (my.points >= 20 ? 1 : 0)
-    );
-    const opMaxAtk = Math.max(
-      5 * opMult,
-      10 * opMult * (op.points >= 7 ? 1 : 0),
-      25 * opMult * (op.points >= 20 ? 1 : 0)
-    );
-    sc += (myMaxAtk - opMaxAtk) * 0.8;
-    if (op.lives <= 2) sc += 30;
-    if (my.lives <= 2) sc -= 30;
+  if (op.lives <= 1){
+    if (my.points >= 1 || myMult > 1) sc += 80;
+    else sc += 25;
   }
+  if (my.lives <= 1) sc -= 80;
+
+  const myAtk = Math.max(5 * myMult, my.points >= 7 ? 10 * myMult : 0, my.points >= 20 ? 25 * myMult : 0);
+  const opAtk = Math.max(5 * opMult, op.points >= 7 ? 10 * opMult : 0, op.points >= 20 ? 25 * opMult : 0);
+  sc += (myAtk - opAtk) * 1.2;
 
   if (level >= 2){
-    if (op.points >= 6) sc -= 12;
-    if (op.points >= 2) sc -= 4;
-    if (my.points >= 6) sc += 8;
+    if (op.points >= 6) sc -= 18;
+    if (op.points >= 2 && op.lives <= 2) sc -= 8;
+    if (my.points >= 6) sc += 10;
+    if (opMult >= 2 && my.lives <= 2) sc -= 10;
   }
-
+  if (level >= 3){
+    if (my.lives <= 1 && op.points >= 6) sc -= 40;
+    if (op.lives <= 1 && my.points >= 6) sc += 40;
+  }
   return sc;
 }
 
@@ -512,7 +537,10 @@ function minimax1(state, me, level){
       const sc = scoreState(ns, me, level);
       if (sc < worst) worst = sc;
     }
-    const jitter = level >= 2 ? Math.random() * 0.5 : Math.random() * 8;
+    let jitter = 0;
+    if (level === 0) jitter = Math.random() * 40;
+    else if (level === 1) jitter = Math.random() * 3;
+    else jitter = Math.random() * 0.3;
     if (worst + jitter > best){ best = worst + jitter; bestA = a; }
   }
   return bestA;
@@ -530,7 +558,6 @@ function minimax2(state, me){
 
   for (const a of myActions){
     let worst = Infinity;
-
     for (const b of oppActions){
       const acts1 = me === 0 ? [a, b] : [b, a];
       const {state: s1} = resolve(state, acts1);
@@ -554,7 +581,6 @@ function minimax2(state, me){
       }
       worst = Math.min(worst, myBest);
     }
-
     if (worst > best){ best = worst; bestA = a; }
   }
   return bestA;
@@ -562,7 +588,7 @@ function minimax2(state, me){
 
 function aiChoose(state, me, level = 1){
   if (level === 0){
-    if (Math.random() < 0.7) return randomAction(state, me);
+    if (Math.random() < 0.5) return randomAction(state, me);
     return minimax1(state, me, 0);
   }
   if (level === 1) return minimax1(state, me, 1);
