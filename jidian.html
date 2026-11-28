@@ -14,11 +14,12 @@
   body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:var(--bg);color:var(--text);line-height:1.6;}
   header{padding:14px 24px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:16px;flex-wrap:wrap;background:var(--panel);}
   h1{margin:0;font-size:22px;letter-spacing:3px;}
-  .nav{display:flex;gap:8px;flex-wrap:wrap;}
+  .nav{display:flex;gap:8px;flex-wrap:wrap;align-items:center;}
   button{background:var(--panel-2);color:var(--text);border:1px solid var(--line);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:14px;transition:.15s;}
   button:hover:not(:disabled){border-color:var(--accent);}
   button.active{background:var(--accent);color:#0b0d10;border-color:var(--accent);font-weight:600;}
   button:disabled{opacity:.4;cursor:not-allowed;}
+  select{background:var(--panel-2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font-size:14px;}
   main{display:grid;grid-template-columns:1fr 400px;gap:16px;padding:16px 24px;max-width:1400px;margin:0 auto;}
   @media(max-width:1000px){main{grid-template-columns:1fr;}}
   .panel{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:16px;}
@@ -74,6 +75,15 @@
     <button data-mode="sim">模拟器 双方对下</button>
     <button id="newGameBtn">新对局</button>
     <button id="rulesBtn">规则玩法</button>
+    <label style="display:flex;align-items:center;gap:6px;font-size:14px;color:var(--muted);">
+      AI难度
+      <select id="aiLevel">
+        <option value="0">简单</option>
+        <option value="1" selected>普通</option>
+        <option value="2">困难</option>
+        <option value="3">专家</option>
+      </select>
+    </label>
   </div>
 </header>
 
@@ -163,43 +173,37 @@
     </ol>
 
     <h3>五、特殊动作细则</h3>
-
     <h3>5.1 穿刺</h3>
     <ul>
-      <li>使用穿刺时，先强行扣掉对方 1 命，该效果无视对手反弹与防御。</li>
-      <li>若对手使用一枪或两枪：穿刺者不受该攻击；对手被强扣 1 命，防御被破，并吃到自己打出的攻击伤害。</li>
-      <li>若对手使用三枪、四枪、大炮、穿刺、单核、超核：穿刺失效，不能扣命、不能反弹，穿刺者正常承受该攻击。</li>
-      <li>若对手使用其他动作：穿刺者强扣对手 1 命，其余正常结算。</li>
+      <li>先强行扣掉对方 1 命，无视对手反弹与防御。</li>
+      <li>对一枪/两枪：穿刺者不受该攻击；对手被强扣 1 命，防御被破，并吃到自己打出的攻击伤害。</li>
+      <li>对三枪及以上：穿刺失效，不能扣命、不能反弹，穿刺者正常承受该攻击。</li>
+      <li>对其他动作：强扣对手 1 命，其余正常结算。</li>
     </ul>
-
     <h3>5.2 突刺与趴下</h3>
     <ul>
-      <li>突刺只针对趴下：对手使用趴下时，趴下者立即死亡。</li>
+      <li>突刺只针对趴下：对手趴下则立即死亡。</li>
       <li>突刺自带 3 点防御，相当于自带趴下。</li>
       <li>趴下就是获得 3 点防御；碰到突刺立即死亡。</li>
       <li>突刺对其他动作不造成额外伤害。</li>
     </ul>
-
     <h3>5.3 反弹</h3>
     <ul>
       <li>对一枪、两枪：破掉对方防御，让对方直接吃到自己打出的攻击伤害，反弹者免伤。</li>
       <li>对三枪及以上：反弹无效，反弹者正常承受伤害。</li>
       <li>穿刺对一枪/两枪时，先强扣对方 1 命，再执行同样的反弹效果。</li>
     </ul>
-
     <h3>5.4 吸收与强吸</h3>
     <ul>
-      <li>吸收：若对方攻击不超过 9×吸收者倍率，吸收者获得等量点数与防御，该攻击被完全吸收。</li>
-      <li>强吸：若对方攻击不超过 19×吸收者倍率，吸收者获得等量点数与防御。</li>
+      <li>吸收：对方攻击不超过 9×吸收者倍率时，获得等量点数与防御，该攻击被完全吸收。</li>
+      <li>强吸：对方攻击不超过 19×吸收者倍率时，获得等量点数与防御。</li>
       <li>强吸额外效果：若对方使用积点，对方点数照常 +1，强吸者也 +1。</li>
     </ul>
-
     <h3>5.5 自爆</h3>
     <ul>
-      <li>若自爆者受到攻击（对方攻击大于 0），攻击者立即死亡。</li>
-      <li>若自爆者未受到攻击，自爆者自己死亡。</li>
+      <li>若受到攻击（对方攻击大于 0），攻击者立即死亡。</li>
+      <li>若未受到攻击，自爆者自己死亡。</li>
     </ul>
-
     <h3>5.6 牺牲、回血、交易</h3>
     <ul>
       <li>牺牲：获得 3 点，失去 1 命，获得 25 防御。</li>
@@ -210,17 +214,17 @@
 
     <h3>六、交易与倍率</h3>
     <ul>
-      <li>每次交易的有效放大轮数为 2 轮，2 轮后该次交易失效。</li>
+      <li>每次交易有效放大 2 轮，2 轮后失效。</li>
       <li>倍率 = 2^(当前有效交易次数)。</li>
       <li>交易当回合不立即提供倍率，从下一回合开始生效，持续 2 个回合。</li>
-      <li>连续两次交易可使倍率达到 ×4，这也是理论最大倍率。</li>
-      <li>倍率作用于枪炮、单核、超核的伤害与防御数值，也影响吸收与强吸的可吸收上限。</li>
+      <li>连续两次交易可使倍率达到 ×4，为理论最大倍率。</li>
+      <li>倍率作用于枪炮、单核、超核的伤害与防御，也影响吸收与强吸上限。</li>
     </ul>
 
     <h3>七、胜负判定</h3>
     <ul>
       <li>一方生命降至 0 或以下即结束。</li>
-      <li>双方在同一回合同时降至 0 或以下，判为同归于尽，不判单独胜者。</li>
+      <li>双方同回合同时降至 0 或以下，判同归于尽，不判单独胜者。</li>
     </ul>
   </div>
 </div>
@@ -271,6 +275,7 @@ function costText(a){
   return parts.length ? parts.join(' ') : '无成本';
 }
 
+/* ================== 结算 ================== */
 function resolve(state, actions){
   const s = clone(state);
   const log = {
@@ -428,19 +433,61 @@ function resolve(state, actions){
   return {state:s, log};
 }
 
-function scoreState(state, me){
+/* ================== 分级 AI ================== */
+function scoreState(state, me, level){
   const opp = 1 - me;
-  const myDead = state.players[me].lives <= 0;
-  const oppDead = state.players[opp].lives <= 0;
-  if (myDead && oppDead) return -5;
+  const my = state.players[me];
+  const op = state.players[opp];
+  const myDead = my.lives <= 0;
+  const opDead = op.lives <= 0;
+
+  if (myDead && opDead) return -5;
   if (myDead) return -1000;
-  if (oppDead) return 1000;
-  return (state.players[me].lives - state.players[opp].lives) * 100
-       + (state.players[me].points - state.players[opp].points) * 5
-       + (state.players[me].trades.length - state.players[opp].trades.length) * 15;
+  if (opDead) return 1000;
+
+  const myMult = 2 ** my.trades.length;
+  const opMult = 2 ** op.trades.length;
+
+  let sc = 0;
+  sc += (my.lives - op.lives) * 120;
+  sc += (my.points - op.points) * 6;
+  sc += (my.trades.length - op.trades.length) * 20;
+  sc += (myMult - opMult) * 4;
+
+  if (level >= 1){
+    const myMaxAtk = Math.max(
+      5 * myMult,
+      10 * myMult * (my.points >= 7 ? 1 : 0),
+      25 * myMult * (my.points >= 20 ? 1 : 0)
+    );
+    const opMaxAtk = Math.max(
+      5 * opMult,
+      10 * opMult * (op.points >= 7 ? 1 : 0),
+      25 * opMult * (op.points >= 20 ? 1 : 0)
+    );
+    sc += (myMaxAtk - opMaxAtk) * 0.8;
+    if (op.lives <= 2) sc += 30;
+    if (my.lives <= 2) sc -= 30;
+  }
+
+  if (level >= 2){
+    if (op.points >= 6) sc -= 12;
+    if (op.points >= 2) sc -= 4;
+    if (my.points >= 6) sc += 8;
+  }
+
+  return sc;
 }
 
-function aiChoose(state, me){
+function randomAction(state, p){
+  const list = [];
+  for (let i = 0; i <= MAX_ACTION_ID; i++){
+    if (canUse(state, p, i)) list.push(i);
+  }
+  return list[Math.floor(Math.random() * list.length)] ?? 0;
+}
+
+function minimax1(state, me, level){
   const opp = 1 - me;
   const myActions = [];
   const oppActions = [];
@@ -454,15 +501,68 @@ function aiChoose(state, me){
     for (const b of oppActions){
       const acts = me === 0 ? [a, b] : [b, a];
       const {state: ns} = resolve(state, acts);
-      const sc = scoreState(ns, me);
+      const sc = scoreState(ns, me, level);
       if (sc < worst) worst = sc;
     }
-    const jitter = Math.random() * 0.1;
+    const jitter = level >= 2 ? Math.random() * 0.5 : Math.random() * 8;
     if (worst + jitter > best){ best = worst + jitter; bestA = a; }
   }
   return bestA;
 }
 
+function minimax2(state, me){
+  const opp = 1 - me;
+  const myActions = [], oppActions = [];
+  for (let i = 0; i <= MAX_ACTION_ID; i++){
+    if (canUse(state, me, i)) myActions.push(i);
+    if (canUse(state, opp, i)) oppActions.push(i);
+  }
+
+  let best = -Infinity, bestA = myActions[0] ?? 0;
+
+  for (const a of myActions){
+    let worst = Infinity;
+
+    for (const b of oppActions){
+      const acts1 = me === 0 ? [a, b] : [b, a];
+      const {state: s1} = resolve(state, acts1);
+
+      if (s1.players[0].lives <= 0 || s1.players[1].lives <= 0){
+        worst = Math.min(worst, scoreState(s1, me, 3));
+        continue;
+      }
+
+      let myBest = -Infinity;
+      for (let c = 0; c <= MAX_ACTION_ID; c++){
+        if (!canUse(s1, me, c)) continue;
+        let oppWorst = Infinity;
+        for (let d = 0; d <= MAX_ACTION_ID; d++){
+          if (!canUse(s1, opp, d)) continue;
+          const acts2 = me === 0 ? [c, d] : [d, c];
+          const {state: s2} = resolve(s1, acts2);
+          oppWorst = Math.min(oppWorst, scoreState(s2, me, 3));
+        }
+        myBest = Math.max(myBest, oppWorst);
+      }
+      worst = Math.min(worst, myBest);
+    }
+
+    if (worst > best){ best = worst; bestA = a; }
+  }
+  return bestA;
+}
+
+function aiChoose(state, me, level = 1){
+  if (level === 0){
+    if (Math.random() < 0.7) return randomAction(state, me);
+    return minimax1(state, me, 0);
+  }
+  if (level === 1) return minimax1(state, me, 1);
+  if (level === 2) return minimax1(state, me, 2);
+  return minimax2(state, me);
+}
+
+/* ================== 应用状态 ================== */
 const app = {
   mode: 'pva',
   state: null,
@@ -538,7 +638,8 @@ function render(){
     controls.appendChild(hint);
     renderActionButtons(controls, 0, (id) => {
       if (app.mode === 'pva'){
-        const aiAct = aiChoose(s, 1);
+        const level = Number($('aiLevel').value);
+        const aiAct = aiChoose(s, 1, level);
         resolveRound([id, aiAct]);
       } else {
         app.pendingP0 = id;
